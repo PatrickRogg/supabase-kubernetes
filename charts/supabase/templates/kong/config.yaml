@@ -142,14 +142,36 @@ data:
                 - anon
     {{- end }}
     {{- if .Values.realtime.enabled }}
-      - name: realtime-v1
-        _comment: "Realtime: /realtime/v1/* -> ws://{{ include "supabase.realtime.fullname" . }}:{{ .Values.realtime.service.port }}/socket/*"
+      # WebSocket route
+      - name: realtime-v1-websocket
+        _comment: "Realtime WebSocket: /realtime/v1/websocket -> ws://{{ include "supabase.realtime.fullname" . }}:{{ .Values.realtime.service.port }}/socket/websocket"
         url: http://{{ include "supabase.realtime.fullname" . }}:{{ .Values.realtime.service.port }}/socket
         routes:
-          - name: realtime-v1-all
+          - name: realtime-v1-ws
             strip_path: true
             paths:
-              - /realtime/v1/
+              - /realtime/v1/websocket
+        plugins:
+          - name: cors
+          - name: key-auth
+            config:
+              hide_credentials: false
+          - name: acl
+            config:
+              hide_groups_header: true
+              allow:
+                - admin
+                - anon
+      
+      # REST API route
+      - name: realtime-v1-api
+        _comment: "Realtime REST API: /realtime/v1/api/* -> http://{{ include "supabase.realtime.fullname" . }}:{{ .Values.realtime.service.port }}/api/*"
+        url: http://{{ include "supabase.realtime.fullname" . }}:{{ .Values.realtime.service.port }}
+        routes:
+          - name: realtime-v1-api-all
+            strip_path: true
+            paths:
+              - /realtime/v1/api/
         plugins:
           - name: cors
           - name: key-auth
